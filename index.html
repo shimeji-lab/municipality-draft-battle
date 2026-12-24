@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>自治体タッグバトル v0.6.1</title>
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=0.8.0">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=0.8.0">
-<link rel="manifest" href="manifest.webmanifest?v=0.8.0">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=0.8.1">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=0.8.1">
+<link rel="manifest" href="manifest.webmanifest?v=0.8.1">
 <meta name="theme-color" content="#0b1030">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -92,14 +92,14 @@ select,input{background:#111a55;color:white;border:2px solid #c9d4f2;border-radi
 </head>
 <body>
 <div class="wrap">
-  <header><h1><img src="assets/icon-192.png?v=0.8.0" alt="">自治体タッグバトル <small id="prefname"></small></h1><span class="chip" id="verchip">β · 2対2</span></header>
+  <header><h1><img src="assets/icon-192.png?v=0.8.1" alt="">自治体タッグバトル <small id="prefname"></small></h1><span class="chip" id="verchip">β · 2対2</span></header>
   <main id="app"></main>
   <footer class="fine">実データ：人口・年齢構成は総務省「住民基本台帳に基づく人口、人口動態及び世帯数」（2026年1月1日）、面積は国土地理院「全国都道府県市区町村別面積調」（2026年4月1日）。人口密度はこの2つから計算。政令指定都市（北九州市・福岡市・熊本市）は区単位。属性（都会・郊外・田舎）は県内の人口密度の順位で3等分したもの。能力値・必殺技への変換はゲーム用の仮設定。輪郭：「国土数値情報（行政区域データ）」（国土交通省）を加工して作成（スマートニュース メディア研究所 japan-topography の簡素化版を利用。区は市単位に結合、遠い離島は近くに寄せて表示、大きさは面積を圧縮した目安）。参考サイト「地元の最強」の輪郭衝突という着想と、共有画像のJRPG風の奥行き表現を参考にした独立した試作。参考サイトのコード・素材は使用していません。アイコン・タイトルの紋章・戦闘背景は画像生成AIで作成。文字フォント：DotGothic16（SIL Open Font License）。</footer>
 </div>
 
 <!-- ===== 戦闘コア（DOMに依存しない。test.html からも読み込む） ===== -->
 <script id="core">
-const VERSION = 'v0.8.0';
+const VERSION = 'v0.8.1';
 
 // 市町村データ：総務省 住民基本台帳（2026-01-01）＋国土地理院 面積（2026-04-01）。tools/pref_build.py で生成。政令指定都市は区単位
 const PREFS = {
@@ -807,7 +807,8 @@ const randSeed = () => Math.floor(Math.random() * 2147483647);
 const W = 1000, H = 640;   // Canvasの大きさ
 // 戦闘背景（画像生成AIで作成）。読み込めないときは従来の描画で代用する
 const BATTLE_BG = new Image();
-BATTLE_BG.src = 'assets/battle-bg.webp?v=0.8.0';
+BATTLE_BG.onload = () => redraw();
+BATTLE_BG.src = 'assets/battle-bg.webp?v=0.8.1';
 
 // picked[0] が奥の段A、picked[1] が手前の段B。mySlots / rivalSlots はそれぞれの前衛・後衛
 const PREF_LABEL = Object.values(PREFS).map(p => p.name.replace(/[県府都道]$/, '')).join('・');   // 例：福岡・熊本
@@ -838,7 +839,7 @@ function teamLine(list, slots, red) {
 function render() {
   $('#prefname').textContent = PREF_LABEL;
   if (screen === 'title') {
-    app.innerHTML = `<section class="hero"><img class="emblem" src="assets/logo-emblem.webp?v=0.8.0" alt="自治体タッグバトルの紋章"><h1 class="gametitle">自治体タッグバトル<small>${PREF_LABEL}編</small></h1><h2>まちの数字が、必殺技になる。</h2>
+    app.innerHTML = `<section class="hero"><img class="emblem" src="assets/logo-emblem.webp?v=0.8.1" alt="自治体タッグバトルの紋章"><h1 class="gametitle">自治体タッグバトル<small>${PREF_LABEL}編</small></h1><h2>まちの数字が、必殺技になる。</h2>
       <p>${Object.values(PREFS).map(p => p.name).join('・')}の${ALL.length}市町村から2体を選んでタッグを組む。県をまたいだタッグもOK。<br>都会・郊外・田舎の三すくみ。戦闘は完全オート。</p><button class="primary" id="new">ドラフト開始 →</button></section>`;
     $('#new').onclick = newGame;
   }
@@ -949,7 +950,7 @@ function finish() { screen = 'result'; render(); }
 function createView(b) {
   return {
     disp: new Map(b.units.map(u => [u.id, { hp: u.hp, shield: 0, shieldExp: null, gone: false, buffs: {} }])),
-    cursor: 0, active: null, finalMs: 0, dispTick: 0, tickBudget: 0, last: 0, victory: false, hudCache: new Map()
+    cursor: 0, active: null, finalMs: 0, dispTick: 0, tickBudget: 0, last: 0, victory: false, drawn: '', hudCache: new Map()
   };
 }
 const isAction = ev => ev.type === 'damage' || ev.type === 'heal' || ev.type === 'shield' || ev.type === 'buff';
@@ -1026,6 +1027,12 @@ function advance(delta) {
   }
 }
 
+// 次のコマで必ず描き直す（背景画像や文字の読み込みが終わったとき、画面に戻ったとき）
+function redraw() { if (view) view.drawn = ''; }
+if (document.fonts) document.fonts.addEventListener('loadingdone', redraw);
+document.addEventListener('visibilitychange', redraw);
+const timerText = v => Math.max(0, 50 - v.dispTick / TPS).toFixed(1) + '秒';
+
 function loop(ts, token) {
   if (screen !== 'battle' || token !== loopToken) return;
   const v = view;
@@ -1034,8 +1041,10 @@ function loop(ts, token) {
   v.last = ts;
   if (!paused) advance(delta);
   if (screen !== 'battle') return;
-  draw();
-  updateHud();
+  // 演出中は毎コマ描く。演出の合間と一時停止中は、画面で変わるのが残り時間だけなので、それが変わったときだけ描く
+  const sig = v.active ? '' : timerText(v);
+  if (sig === '' || sig !== v.drawn) { draw(); v.drawn = sig; }
+  updateHud();   // 上の表示は、変わった文字だけ書き換える
   requestAnimationFrame(t => loop(t, token));
 }
 
@@ -1106,7 +1115,7 @@ function draw() {
   ctx.fillStyle = '#dff0ff'; ctx.textAlign = 'center'; ctx.font = 'bold 21px DotGothic16, system-ui';
   ctx.lineJoin = 'round'; ctx.lineWidth = 5; ctx.strokeStyle = '#0a1030';
   ctx.strokeText('味方', 108, 43); ctx.fillText('味方', 108, 43); ctx.strokeText('敵', 892, 43); ctx.fillText('敵', 892, 43);
-  const timer = Math.max(0, 50 - v.dispTick / TPS).toFixed(1) + '秒';
+  const timer = timerText(v);
   ctx.fillStyle = '#ffe0a0'; ctx.strokeText(timer, 500, 43); ctx.fillText(timer, 500, 43);
   drawUnits(ctx, b, v);
 }
